@@ -9,7 +9,6 @@ Stage 3  rerank: a cross-encoder scores each (question, chunk) pair and keeps th
 
 import json
 import re
-from pathlib import Path
 
 from rank_bm25 import BM25Okapi
 
@@ -28,9 +27,7 @@ def tokenize(text):
 
 
 def load_chunks():
-    if not CHUNKS_FILE.exists():
-        raise SystemExit("No index found. Run: uv run python ingest.py")
-    records = json.loads(CHUNKS_FILE.read_text())
+    records = json.loads(CHUNKS_FILE.read_text()) if CHUNKS_FILE.exists() else []
     return {record["chunk_id"]: record for record in records}
 
 
@@ -41,9 +38,12 @@ class KeywordIndex:
 
     def __init__(self, chunks):
         self.chunk_ids = list(chunks)
-        self.bm25 = BM25Okapi([tokenize(chunks[chunk_id]["text"]) for chunk_id in self.chunk_ids])
+        corpus = [tokenize(chunks[chunk_id]["text"]) for chunk_id in self.chunk_ids]
+        self.bm25 = BM25Okapi(corpus) if corpus else None
 
     def search(self, question, limit):
+        if self.bm25 is None:
+            return []
         scores = self.bm25.get_scores(tokenize(question))
         ranked = sorted(zip(self.chunk_ids, scores), key=lambda pair: pair[1], reverse=True)
         return [(chunk_id, float(score)) for chunk_id, score in ranked[:limit] if score > 0]
@@ -72,6 +72,8 @@ class Reranker:
         self.model = CrossEncoder(RERANKER_MODEL)
 
     def rerank(self, question, candidate_ids, chunks, limit):
+        if not candidate_ids:
+            return []
         pairs = [(question, chunks[chunk_id]["text"]) for chunk_id in candidate_ids]
         scores = self.model.predict(pairs)
         ranked = sorted(zip(candidate_ids, scores), key=lambda pair: pair[1], reverse=True)
@@ -79,4 +81,4 @@ class Reranker:
 
 
 def describe(chunk):
-    return f"{Path(chunk['source']).stem} p.{chunk['page'] + 1}"
+    return f"{chunk['source']} p.{chunk['page'] + 1}"
