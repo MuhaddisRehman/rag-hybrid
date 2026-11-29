@@ -12,7 +12,7 @@ import re
 
 from rank_bm25 import BM25Okapi
 
-from settings import CHUNKS_FILE, RERANKER_MODEL, RRF_K
+from settings import CHUNKS_FILE, RERANKER_MODEL, RRF_K, load_cached_first
 
 STOPWORDS = set(
     "a an the and or of to in on for with by from is are was were be been this that these those "
@@ -69,7 +69,9 @@ class Reranker:
     def __init__(self):
         from sentence_transformers import CrossEncoder
 
-        self.model = CrossEncoder(RERANKER_MODEL)
+        self.model = load_cached_first(
+            lambda local_files_only: CrossEncoder(RERANKER_MODEL, local_files_only=local_files_only)
+        )
 
     def rerank(self, question, candidate_ids, chunks, limit):
         if not candidate_ids:

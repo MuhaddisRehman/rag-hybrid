@@ -33,11 +33,24 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 
+def load_cached_first(load_model):
+    """Load a Hugging Face model from the local cache, and download it only if it is not cached.
+    Without local_files_only, every start first asks huggingface.co for updates, which can hang
+    for minutes on a slow or offline connection."""
+    try:
+        return load_model(local_files_only=True)
+    except (OSError, ValueError):  # not in the cache yet
+        return load_model(local_files_only=False)
+
+
 def get_embeddings():
     """Return the embedding model. The same model must be used for indexing and for queries."""
     from langchain_huggingface import HuggingFaceEmbeddings
 
-    return HuggingFaceEmbeddings(
-        model_name=EMBEDDING_MODEL,
-        encode_kwargs={"normalize_embeddings": True},
+    return load_cached_first(
+        lambda local_files_only: HuggingFaceEmbeddings(
+            model_name=EMBEDDING_MODEL,
+            model_kwargs={"local_files_only": local_files_only},
+            encode_kwargs={"normalize_embeddings": True},  # unit vectors -> cosine similarity
+        )
     )
