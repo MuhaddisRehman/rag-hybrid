@@ -1,0 +1,6 @@
+.venv/
+.env
+chroma_db/
+chunks.json
+__pycache__/
+data/*.pdf
