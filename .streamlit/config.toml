@@ -1,0 +1,6 @@
+# Project-level Streamlit settings (apply when the app is started from this folder).
+[browser]
+gatherUsageStats = false   # no telemetry, and no first-run usage-statistics notice
+
+[server]
+maxUploadSize = 50         # MB per uploaded document
