@@ -10,6 +10,32 @@ to the LLM. It uses the same documents as the first implementation,
 [rag-naive](https://github.com/MuhaddisRehman/rag-naive), so the two approaches can be compared on the same
 questions.
 
+## Quick start: web app
+
+```bash
+git clone https://github.com/MuhaddisRehman/rag-hybrid.git
+cd rag-hybrid
+uv run streamlit run app.py        # or double-click start.bat (Windows) / run ./start.sh
+```
+
+The browser opens at <http://localhost:8501>. On first start, click **Download and index the 4 sample
+papers**, paste a free [Groq API key](https://console.groq.com/keys) in the sidebar (or put it in
+`.env`), and ask a question. In the app you can:
+
+- **Upload your own PDF, TXT or Markdown files** in the sidebar and either add them to the current
+  documents or replace them. Both indexes (Chroma vectors and the BM25 chunk store) are updated, and
+  each step is shown live.
+- **Chat** with the documents. Every answer cites its sources as `[n]`. Under each answer, an expander
+  shows **how the context was retrieved**:
+  - a **rank journey** table: for every chunk sent to the LLM, its rank in dense search, BM25, rank
+    fusion and the final re-ranking (`-` = that stage did not find it);
+  - one tab per stage with that stage's top 10 and its scores;
+  - the full text of the chunks the LLM saw.
+- Change the model and the number of chunks sent to the LLM (top-k) in the sidebar.
+
+`start.bat` / `start.sh` use [uv](https://docs.astral.sh/uv/) when it is installed and otherwise create
+a virtual environment with pip from `requirements.txt` on the first run.
+
 ## Approach
 
 ```
@@ -50,7 +76,7 @@ fusion and re-ranking change the order.
 
 ## Document collection
 
-The same four arXiv papers on RAG, downloaded by `download_documents.sh` into `data/`. They are not
+The same four arXiv papers on RAG, downloaded by `download_documents.py` into `data/`. They are not
 committed to the repository.
 
 | File | Paper |
@@ -63,7 +89,7 @@ committed to the repository.
 ## Dependencies
 
 Python 3.12 and [uv](https://docs.astral.sh/uv/). The packages are pinned in `uv.lock`:
-`langchain-community`, `langchain-text-splitters`, `langchain-chroma`, `langchain-huggingface`,
+`streamlit` (web app), `langchain-core`, `langchain-text-splitters`, `langchain-chroma`, `langchain-huggingface`,
 `langchain-groq`, `pypdf`, `sentence-transformers` (embeddings and cross-encoder), `rank-bm25`,
 `torch` (CPU build), `python-dotenv`.
 
@@ -74,7 +100,7 @@ git clone https://github.com/MuhaddisRehman/rag-hybrid.git
 cd rag-hybrid
 uv sync                         # creates .venv and installs the locked dependencies
 cp .env.example .env            # then put your key in GROQ_API_KEY= (.env.local also works)
-./download_documents.sh         # fetches the 4 PDFs into data/
+uv run python download_documents.py   # fetches the 4 PDFs into data/
 ```
 
 A free Groq API key is available at <https://console.groq.com/keys>. Without a key, `query.py` still runs
@@ -82,10 +108,10 @@ all three retrieval stages and prints the chunks it selected.
 
 Without uv: `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.
 
-## Running
+## Running from the command line
 
 ```bash
-uv run python ingest.py                                    # build both indexes
+uv run python ingest.py                                    # download + build both indexes
 uv run python query.py "Which retrieval evaluator does CRAG use?"
 uv run python query.py --stages "What are reflection tokens in Self-RAG?"
 uv run python query.py                                     # interactive mode, shows every stage
@@ -96,37 +122,37 @@ uv run python query.py                                     # interactive mode, s
 ```text
 $ uv run python query.py --stages "Which retrieval evaluator does CRAG use?"
 Stage 1a  dense (cosine similarity)
-  1. #654  score=  0.7120  yan2024-corrective-rag p.5: that the efficacy of CRAG was easily affected by the accuracy of the retrieval evaluator. ...
-  2. #698  score=  0.6843  yan2024-corrective-rag p.10: tasks. While we primarily proposed to improve the RAG framework from a corrective perspect...
-  3. #697  score=  0.6677  yan2024-corrective-rag p.10: retrieval evaluator is to estimate and trigger three knowledge retrieval actions discrimin...
-  4. #689  score=  0.6331  yan2024-corrective-rag p.9: CRAG on the PopQA dataset. It can be seen that the generation performance of Self-RAG and ...
-  5. #688  score=  0.6222  yan2024-corrective-rag p.9: Self-CRAG 49.0 61.8 Self-RAG 29.0 54.9 Self-RAG w. web 24.9 57.9 Table 5: Comparison resul...
+  1. #448  score=  0.7120  yan2024-corrective-rag.pdf p.5: that the efficacy of CRAG was easily affected by the accuracy of the retrieval evaluator. ...
+  2. #492  score=  0.6843  yan2024-corrective-rag.pdf p.10: tasks. While we primarily proposed to improve the RAG framework from a corrective perspect...
+  3. #491  score=  0.6677  yan2024-corrective-rag.pdf p.10: retrieval evaluator is to estimate and trigger three knowledge retrieval actions discrimin...
+  4. #483  score=  0.6331  yan2024-corrective-rag.pdf p.9: CRAG on the PopQA dataset. It can be seen that the generation performance of Self-RAG and ...
+  5. #482  score=  0.6222  yan2024-corrective-rag.pdf p.9: Self-CRAG 49.0 61.8 Self-RAG 29.0 54.9 Self-RAG w. web 24.9 57.9 Table 5: Comparison resul...
 
 Stage 1b  BM25 keyword score
-  1. #654  score= 10.0315  yan2024-corrective-rag p.5: that the efficacy of CRAG was easily affected by the accuracy of the retrieval evaluator. ...
-  2. #698  score=  9.5071  yan2024-corrective-rag p.10: tasks. While we primarily proposed to improve the RAG framework from a corrective perspect...
-  3. #610  score=  8.9595  yan2024-corrective-rag p.1: Generation (CRAG) to improve the robustness of generation. Specifically, a lightweight ret...
-  4. #635  score=  8.7201  yan2024-corrective-rag p.3: 4 CRAG 4.1 Overview of Model Inference Figure 2 and Algorithm 1 present an overview of CRA...
-  5. #685  score=  8.5977  yan2024-corrective-rag p.9: 5.5 Accuracy of the Retrieval Evaluator The quality of the retrieval evaluator significant...
+  1. #448  score= 10.0315  yan2024-corrective-rag.pdf p.5: that the efficacy of CRAG was easily affected by the accuracy of the retrieval evaluator. ...
+  2. #492  score=  9.5071  yan2024-corrective-rag.pdf p.10: tasks. While we primarily proposed to improve the RAG framework from a corrective perspect...
+  3. #404  score=  8.9595  yan2024-corrective-rag.pdf p.1: Generation (CRAG) to improve the robustness of generation. Specifically, a lightweight ret...
+  4. #429  score=  8.7201  yan2024-corrective-rag.pdf p.3: 4 CRAG 4.1 Overview of Model Inference Figure 2 and Algorithm 1 present an overview of CRA...
+  5. #479  score=  8.5977  yan2024-corrective-rag.pdf p.9: 5.5 Accuracy of the Retrieval Evaluator The quality of the retrieval evaluator significant...
 
 Stage 2   reciprocal rank fusion
-  1. #654  score=  0.0328  yan2024-corrective-rag p.5: that the efficacy of CRAG was easily affected by the accuracy of the retrieval evaluator. ...
-  2. #698  score=  0.0323  yan2024-corrective-rag p.10: tasks. While we primarily proposed to improve the RAG framework from a corrective perspect...
-  3. #697  score=  0.0308  yan2024-corrective-rag p.10: retrieval evaluator is to estimate and trigger three knowledge retrieval actions discrimin...
-  4. #610  score=  0.0308  yan2024-corrective-rag p.1: Generation (CRAG) to improve the robustness of generation. Specifically, a lightweight ret...
-  5. #635  score=  0.0299  yan2024-corrective-rag p.3: 4 CRAG 4.1 Overview of Model Inference Figure 2 and Algorithm 1 present an overview of CRA...
+  1. #448  score=  0.0328  yan2024-corrective-rag.pdf p.5: that the efficacy of CRAG was easily affected by the accuracy of the retrieval evaluator. ...
+  2. #492  score=  0.0323  yan2024-corrective-rag.pdf p.10: tasks. While we primarily proposed to improve the RAG framework from a corrective perspect...
+  3. #491  score=  0.0308  yan2024-corrective-rag.pdf p.10: retrieval evaluator is to estimate and trigger three knowledge retrieval actions discrimin...
+  4. #404  score=  0.0308  yan2024-corrective-rag.pdf p.1: Generation (CRAG) to improve the robustness of generation. Specifically, a lightweight ret...
+  5. #429  score=  0.0299  yan2024-corrective-rag.pdf p.3: 4 CRAG 4.1 Overview of Model Inference Figure 2 and Algorithm 1 present an overview of CRA...
 
 Stage 3   cross-encoder re-rank -> context for the LLM
-  1. #610  score=  7.3997  yan2024-corrective-rag p.1: Generation (CRAG) to improve the robustness of generation. Specifically, a lightweight ret...
-  2. #697  score=  6.9240  yan2024-corrective-rag p.10: retrieval evaluator is to estimate and trigger three knowledge retrieval actions discrimin...
-  3. #619  score=  6.5280  yan2024-corrective-rag p.2: Generation (CRAG) is proposed to self-correct the results of retriever and improve the uti...
-  4. #640  score=  6.0478  yan2024-corrective-rag p.4: Correction Generation Correct Ambiguous Incorrect x kin+ x kin+ Generator kex+ x kex+ Figu...
+  1. #404  score=  7.3997  yan2024-corrective-rag.pdf p.1: Generation (CRAG) to improve the robustness of generation. Specifically, a lightweight ret...
+  2. #491  score=  6.9240  yan2024-corrective-rag.pdf p.10: retrieval evaluator is to estimate and trigger three knowledge retrieval actions discrimin...
+  3. #413  score=  6.5280  yan2024-corrective-rag.pdf p.2: Generation (CRAG) is proposed to self-correct the results of retriever and improve the uti...
+  4. #434  score=  6.0478  yan2024-corrective-rag.pdf p.4: Correction Generation Correct Ambiguous Incorrect x kin+ x kin+ Generator kex+ x kex+ Figu...
 
 Answer (openai/gpt-oss-120b):
-CRAG employs a **lightweight retrieval evaluator** that assesses the overall quality of the retrieved documents and produces a confidence degree to guide subsequent knowledge‑retrieval actions[1][3].
+CRAG employs a lightweight retrieval evaluator that is built on a T5‑large model (Raffel et al.) to assess the relevance of the retrieved documents and estimate a confidence degree for triggering different retrieval actions[4].
 ```
 
-Chunk #610 is the abstract sentence that actually answers the question ("a lightweight retrieval
+Chunk #404 is the abstract sentence that actually answers the question ("a lightweight retrieval
 evaluator is designed to assess the overall quality of retrieved documents"). Dense search alone does not
 rank it in its top 5; BM25 finds it at rank 3 through the exact terms; fusion keeps it in the candidate
 pool; and the cross-encoder, reading question and chunk together, moves it to rank 1.
@@ -135,7 +161,9 @@ pool; and the cross-encoder, reading question and chunk together, moves it to ra
 
 ```
 rag-hybrid/
-├── download_documents.sh   # fetches the document collection
+├── app.py                # Streamlit web app: upload, index, chat, inspect retrieval
+├── download_documents.py # fetches the sample document collection
+├── start.bat / start.sh  # one-click start (installs on first run)
 ├── settings.py             # paths, chunk size, models, candidate counts, RRF constant
 ├── ingest.py               # indexing: load -> chunk -> dense index + keyword index
 ├── retrievers.py           # BM25, dense search, reciprocal rank fusion, cross-encoder re-ranker
