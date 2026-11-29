@@ -8,6 +8,7 @@ question ─┬─► dense search (top 20) ─┐
           └─► BM25 search  (top 20) ─┴─► reciprocal rank fusion ─► cross-encoder re-rank ─► top 4 ─► LLM
 """
 
+import re
 import sys
 
 from langchain_chroma import Chroma
@@ -33,7 +34,8 @@ from settings import (
 
 PROMPT_TEMPLATE = """You are a helpful assistant answering questions about research papers.
 Answer the question using ONLY the context below. If the context does not contain the answer,
-say "I don't know based on the provided documents." Cite sources as [number].
+say "I don't know based on the provided documents."
+Cite sources inline with plain square brackets only, e.g. [1] or [2][3].
 
 Context:
 {context}
@@ -41,6 +43,11 @@ Context:
 Question: {question}
 
 Answer:"""
+
+
+def normalize_citations(text):
+    """gpt-oss models sometimes cite in their own format, e.g. 【1†L1-L4】. Rewrite that to [1]."""
+    return re.sub(r"【(\d+)†[^】]*】", r"[\1]", text)
 
 
 class HybridRag:
@@ -86,12 +93,12 @@ class HybridRag:
         results = self.retrieve(question, should_show_stages)
         print(f"\nAnswer ({GROQ_MODEL}):")
         if not GROQ_API_KEY:
-            print("(GROQ_API_KEY is not set in .env, so only the retrieved context is shown above.)")
+            print("(GROQ_API_KEY is not set, so only the retrieved context is shown above.)")
             return
         from langchain_groq import ChatGroq
 
         llm = ChatGroq(model=GROQ_MODEL, api_key=GROQ_API_KEY, temperature=0)
-        print(llm.invoke(self.build_prompt(question, results)).content)
+        print(normalize_citations(llm.invoke(self.build_prompt(question, results)).content))
 
 
 def main():
