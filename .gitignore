@@ -1,5 +1,6 @@
 .venv/
 .env
+.env.local
 chroma_db/
 chunks.json
 __pycache__/

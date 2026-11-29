@@ -5,9 +5,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 PROJECT_DIR = Path(__file__).resolve().parent
+
+# Values in .env.local (git-ignored) win over .env; real environment variables win over both.
+load_dotenv(PROJECT_DIR / ".env.local")
+load_dotenv(PROJECT_DIR / ".env")
+
 DATA_DIR = PROJECT_DIR / "data"
 CHROMA_DIR = PROJECT_DIR / "chroma_db"
 CHUNKS_FILE = PROJECT_DIR / "chunks.json"  # chunk texts for the BM25 keyword index
@@ -27,7 +30,7 @@ RERANK_POOL = 20  # stage 2: fused candidates passed to the cross-encoder
 TOP_K = 4  # stage 3: chunks finally given to the LLM
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 
 def get_embeddings():
