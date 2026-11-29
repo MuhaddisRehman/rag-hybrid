@@ -201,6 +201,10 @@ def answer_question(question, api_key, model, top_k):
     return {"role": "assistant", "content": answer, "details": details}
 
 
+def queue_question(question):
+    st.session_state.pending_question = question
+
+
 def main():
     st.session_state.setdefault("messages", [])
     sources = indexed_sources()
@@ -219,13 +223,12 @@ def main():
             st.rerun()
         return
 
-    question = None
-    if not st.session_state.messages:
-        st.write("Try an example question:")
-        columns = st.columns(len(EXAMPLE_QUESTIONS))
-        for column, example in zip(columns, EXAMPLE_QUESTIONS):
-            if column.button(example, width="stretch"):
-                question = example
+    # The click is stored by a callback, which runs before the page is redrawn. A plain
+    # `if st.button(...)` loses the click whenever the button is not drawn again on the re-run.
+    st.write("Try an example question:")
+    columns = st.columns(len(EXAMPLE_QUESTIONS))
+    for column, example in zip(columns, EXAMPLE_QUESTIONS):
+        column.button(example, width="stretch", on_click=queue_question, args=(example,))
 
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
@@ -233,7 +236,9 @@ def main():
             if message.get("details"):
                 render_retrieval(message["details"])
 
-    question = st.chat_input("Ask a question about the documents") or question
+    question = st.chat_input("Ask a question about the documents") or st.session_state.pop(
+        "pending_question", None
+    )
     if question:
         st.session_state.messages.append({"role": "user", "content": question})
         with st.chat_message("user"):
