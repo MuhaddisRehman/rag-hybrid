@@ -4,4 +4,4 @@
 chroma_db/
 chunks.json
 __pycache__/
-data/*.pdf
+data/
