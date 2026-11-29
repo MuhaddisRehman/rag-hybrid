@@ -73,7 +73,7 @@ Python 3.12 and [uv](https://docs.astral.sh/uv/). The packages are pinned in `uv
 git clone https://github.com/MuhaddisRehman/rag-hybrid.git
 cd rag-hybrid
 uv sync                         # creates .venv and installs the locked dependencies
-cp .env.example .env            # then put your key in GROQ_API_KEY=
+cp .env.example .env            # then put your key in GROQ_API_KEY= (.env.local also works)
 ./download_documents.sh         # fetches the 4 PDFs into data/
 ```
 
@@ -121,6 +121,9 @@ Stage 3   cross-encoder re-rank -> context for the LLM
   2. #697  score=  6.9240  yan2024-corrective-rag p.10: retrieval evaluator is to estimate and trigger three knowledge retrieval actions discrimin...
   3. #619  score=  6.5280  yan2024-corrective-rag p.2: Generation (CRAG) is proposed to self-correct the results of retriever and improve the uti...
   4. #640  score=  6.0478  yan2024-corrective-rag p.4: Correction Generation Correct Ambiguous Incorrect x kin+ x kin+ Generator kex+ x kex+ Figu...
+
+Answer (openai/gpt-oss-120b):
+CRAG employs a **lightweight retrieval evaluator** that assesses the overall quality of the retrieved documents and produces a confidence degree to guide subsequent knowledge‑retrieval actions[1][3].
 ```
 
 Chunk #610 is the abstract sentence that actually answers the question ("a lightweight retrieval
